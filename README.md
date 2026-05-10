@@ -7,7 +7,7 @@ Furthermore, please also ensure that you have sufficient hard drive space availa
 We recommend at least 50GB of free space.
 
 ## Setup
-There are two different setup options. 
+There are three different setup options. 
 
 If you want to run MaskAnyone locally on your computer, please use the "Setup (Local)" option.
 The functionality is generally the same, but you won't have a login and authentication service as you're the only person using it. 
@@ -16,10 +16,26 @@ This reduces complexity and setup duration a bit.
 If you want to run MaskAnyone on a server where many different people can access it through the network, please use the "Setup (Main Server)" option.
 This version includes an authentication service that allows you to configure user accounts to manage user access and separate user data.
 
+If you want to batch process a folder with no human intervention, plwase sue the "Setup (CLI)".
+
 > Please note the different docker-compose-<..>.yml files
 > - `docker-compose-local.yml` and `docker-compose-server.yml` come without any GPU-support, thus not including SAM2 and OpenPose (MediaPipe-based masking only).
 > - `docker-compose-local-gpu.yml` and `docker-compose-server-gpu.yml` include SAM2 and OpenPose (SAM2+MediaPipe/OpenPose-based masking).
 > - `docker-compose-cli.yml` contains a setup with GPU-support to automatically process a folder of videos without human intervention 
+
+## Setup (CLI)
+To run the CLI version first put the videos for masking into the folder data/backend/videos. Then execute the following commands:
+```bash
+docker compose -f docker-compose-cli.yml build
+# example
+docker compose -f docker-compose-cli.yml run cli --input-path /data/videos --output-path /data/results --hiding-strategy blurring --overlay-strategy mp_pose
+```
+
+Possible hiding strategies are: solid_fill, transparent_fill, blurring, pixelation, contours, none.
+
+Possible overlay strategies are: mp_hand, mp_face, mp_pose, openpose, openpose_body25b, openpose_face, openpose_body_135, none.
+
+The results will be stored in /data/backend/results. Note that you have to clear the results folder before masking again, otherwise it will not mask any video.
 
 ## Setup (Local)
 
