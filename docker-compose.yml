@@ -1,5 +1,12 @@
-version: '3'
-
+# Base setup: runs on any machine, no GPU needed (Basic masking with MediaPipe), no login.
+#
+# Add-ons, combined with this file:
+#   docker-compose-gpu.yml   NVIDIA GPU: SAM2 + OpenPose (Advanced masking), GPU video encoding
+#   docker-compose-auth.yml  Server mode: Keycloak login and user accounts
+#
+# The combination is set once in .env via COMPOSE_FILE (setup.sh does this), e.g.
+#   COMPOSE_FILE=docker-compose.yml:docker-compose-gpu.yml:docker-compose-auth.yml
+# after which plain `docker compose up -d`, `ps`, `logs`, ... use the right files.
 services:
   proxy:
     image: ghcr.io/maskanyone/maskanyone/proxy:${MASK_ANYONE_VERSION}
@@ -29,8 +36,10 @@ services:
       BACKEND_PG_USER: ${MASK_ANYONE_DB_USER}
       BACKEND_PG_PASSWORD: ${MASK_ANYONE_DB_PASSWORD}
       BACKEND_PG_DATABASE: prototype
-      BACKEND_AUTH_PUBLIC_KEY: ${MASK_ANYONE_KC_PUBLIC_KEY}
       MASK_ANYONE_PLATFORM_MODE: local
+      # Read by the backend at startup in every mode; only used to check logins in server mode.
+      BACKEND_AUTH_PUBLIC_KEY: ${MASK_ANYONE_KC_PUBLIC_KEY:-}
+      MAX_VIDEO_UPLOAD_BYTES: ${MASK_ANYONE_MAX_VIDEO_UPLOAD_BYTES:-500000000}
     volumes:
       - ./data/backend:/var/lib/maskanyone/data
 
@@ -43,6 +52,9 @@ services:
       WORKER_TYPE: "basic_masking"
       WORKER_BACKEND_BASE_PATH: ${MASK_ANYONE_WORKER_BACKEND_BASE_PATH}
       WORKER_LOCAL_DATA_DIR: "/worker_data"
+      MALLOC_ARENA_MAX: "2"
+      # CPU video encoder; docker-compose-gpu.yml switches to h264_nvenc (GPU encoder).
+      WORKER_VIDEO_ENCODER: "libx264"
     mem_limit: ${MASK_ANYONE_BASIC_MEM_LIMIT}
     cpus: ${MASK_ANYONE_BASIC_CPUS}
     scale: ${MASK_ANYONE_BASIC_WORKER_COUNT}

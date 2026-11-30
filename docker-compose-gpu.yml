@@ -1,0 +1,57 @@
+# GPU add-on: use on top of docker-compose.yml on machines with an NVIDIA GPU
+# and the NVIDIA Container Toolkit installed.
+# Adds the SAM2 and OpenPose services (Advanced masking) and lets the worker
+# encode videos on the GPU. Which GPU is used is set by MASK_ANYONE_GPU_ID in .env.
+services:
+  backend:
+    # Only to show the GPU name and memory in the app (top bar, Workers page) via pynvml;
+    # the backend runs its own models (YOLO for prompt detection) on the CPU.
+    # Same as the development setup.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${MASK_ANYONE_GPU_ID:-0}"]
+              capabilities: [ gpu ]
+
+  worker-basic_masking:
+    environment:
+      # h264_nvenc uses the GPU hardware encoder (overrides libx264 from docker-compose.yml).
+      WORKER_VIDEO_ENCODER: "h264_nvenc"
+      # NVENC needs the 'video' driver capability in addition to compute.
+      NVIDIA_DRIVER_CAPABILITIES: "compute,utility,video"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${MASK_ANYONE_GPU_ID:-0}"]
+              capabilities: [ gpu, video ]
+
+  sam2:
+    image: ghcr.io/maskanyone/maskanyone/sam2:${MASK_ANYONE_VERSION}
+    restart: on-failure
+    environment:
+      SAM2_OFFLOAD_STATE_TO_CPU: ${MASK_ANYONE_SAM2_OFFLOAD_STATE_TO_CPU}
+      SAM2_OFFLOAD_VIDEO_TO_CPU: ${MASK_ANYONE_SAM2_OFFLOAD_VIDEO_TO_CPU}
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${MASK_ANYONE_GPU_ID:-0}"]
+              capabilities: [ gpu ]
+
+  openpose:
+    image: ghcr.io/maskanyone/maskanyone/openpose:${MASK_ANYONE_VERSION}
+    restart: on-failure
+    environment:
+      OPENPOSE_MODEL_DIR: "/workspace/openpose/models"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["${MASK_ANYONE_GPU_ID:-0}"]
+              capabilities: [ gpu ]

@@ -1,0 +1,20 @@
+# Server add-on: use on top of docker-compose.yml (and optionally docker-compose-gpu.yml)
+# when several people access MaskAnyone over the network.
+# Adds Keycloak (login, user accounts) and switches the backend to server mode.
+# See the README for the one-time Keycloak realm and public key setup.
+services:
+  keycloak:
+    image: ghcr.io/maskanyone/maskanyone/keycloak:${MASK_ANYONE_VERSION}
+    depends_on:
+      - postgres
+    environment:
+      KEYCLOAK_ADMIN: ${MASK_ANYONE_KC_ADMIN_USER}
+      KEYCLOAK_ADMIN_PASSWORD: ${MASK_ANYONE_KC_ADMIN_PASSWORD}
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: ${MASK_ANYONE_DB_USER}
+      KC_DB_PASSWORD: ${MASK_ANYONE_DB_PASSWORD}
+
+  backend:
+    environment:
+      MASK_ANYONE_PLATFORM_MODE: server
+      BACKEND_AUTH_ISSUER: ${MASK_ANYONE_AUTH_ISSUER:-https://localhost/auth/realms/maskanyone}
